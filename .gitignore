@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+*.png
+*.jpeg
+*.jpg
+.DS_Store
+video/out/
+video/node_modules/
+*.mp4

@@ -1,0 +1,119 @@
+---
+import Section from "./Section.astro";
+import type { SiteConfig } from "../data/site";
+
+interface Props {
+  kicker: string;
+  title: string;
+  bio: string;
+  education: SiteConfig["education"];
+  focusAreas: string[];
+}
+
+const { kicker, title, bio, education, focusAreas } = Astro.props;
+---
+
+<Section id="home-about" className="about">
+  <div class="about__kicker kicker">{kicker}</div>
+  <h2 class="about__title">
+    {title.split(" ").map((w, i) => (
+      <span class="text-split">
+        <span class="text-split__word" style={`transition-delay: ${i * 80}ms`}>{w}<span class="text-split__word--space">&nbsp;</span></span>
+      </span>
+    ))}
+  </h2>
+  <p class="about__bio body1">{bio}</p>
+
+  <div class="about__edu">
+    <span class="about__edu-school sub1">{education.school}</span>
+    <span class="about__edu-degree body2">{education.degree} &mdash; {education.graduation}</span>
+    <div class="about__coursework">
+      {education.coursework.map((c) => (
+        <span class="about__course body2">{c}</span>
+      ))}
+    </div>
+  </div>
+
+  <div class="about__focus">
+    {focusAreas.map((area) => (
+      <span class="about__focus-tag body2">{area}</span>
+    ))}
+  </div>
+</Section>
+
+<style>
+  .about {
+    align-items: center;
+    text-align: center;
+    gap: 0;
+  }
+
+  .about__title {
+    font-size: var(--fs-h2);
+    line-height: 0.8;
+    margin-top: 0.3em;
+  }
+
+  .about__bio {
+    max-width: 36em;
+    margin: 2em auto 0;
+    line-height: 1.7;
+    color: var(--color-cream);
+    opacity: 0.95;
+  }
+
+  .about__edu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5em;
+    margin-top: 2.5em;
+    padding: 2em 2.5em;
+    border: 1px solid rgba(224, 255, 171, 0.12);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .about__edu-school {
+    color: var(--color-green-light);
+  }
+
+  .about__edu-degree {
+    color: var(--color-cream);
+    opacity: 0.85;
+  }
+
+  .about__coursework {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+    margin-top: 0.8em;
+  }
+
+  .about__course {
+    color: var(--color-cream);
+    opacity: 0.75;
+    font-size: var(--fs-body2);
+    padding: 0.25em 0.75em;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .about__focus {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6em;
+    margin-top: 2em;
+    max-width: 40em;
+  }
+
+  .about__focus-tag {
+    color: var(--color-green-light);
+    opacity: 0.7;
+    padding: 0.4em 1em;
+    border-radius: 99px;
+    border: 1px solid rgba(224, 255, 171, 0.15);
+  }
+</style>

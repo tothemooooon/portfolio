@@ -1,0 +1,113 @@
+---
+import Section from "./Section.astro";
+
+interface Props {
+  kicker: string;
+  title: string;
+  description: string;
+  principles: string[];
+}
+
+const { kicker, title, description, principles } = Astro.props;
+---
+
+<Section id="home-philosophy" className="philosophy">
+  <div class="philosophy__kicker kicker">{kicker}</div>
+  <h3 class="philosophy__title">
+    {title.split(" ").map((w, i) => (
+      <span class="text-split">
+        <span class="text-split__word" style={`transition-delay: ${i * 80}ms`}>{w}<span class="text-split__word--space">&nbsp;</span></span>
+      </span>
+    ))}
+  </h3>
+  <p class="philosophy__desc body1">{description}</p>
+  <ul class="philosophy__list">
+    {principles.map((p, i) => (
+      <li class="philosophy__item">
+        <span class="philosophy__num">{String(i + 1).padStart(2, "0")}</span>
+        <div class="philosophy__text">
+          <span class="body1">{p}</span>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <div class="philosophy__divider" aria-hidden="true">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+      <rect x="2" y="2" width="36" height="36" rx="2" transform="rotate(45 20 20)" stroke="var(--color-green-light)" stroke-width="0.5" opacity="0.3"/>
+    </svg>
+  </div>
+</Section>
+
+<style>
+  .philosophy {
+    align-items: center;
+    text-align: center;
+    gap: 0;
+  }
+
+  .philosophy__title {
+    margin-top: 0.5em;
+    line-height: 1;
+    font-size: var(--fs-h3);
+  }
+
+  .philosophy__desc {
+    margin-top: 1.5em;
+    max-width: 34em;
+    color: var(--color-cream);
+    opacity: 0.8;
+    line-height: 1.6;
+  }
+
+  .philosophy__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2em;
+    margin-top: 3.5em;
+    text-align: left;
+    max-width: 42em;
+    width: 100%;
+  }
+
+  .philosophy__item {
+    display: flex;
+    gap: 1.5em;
+    align-items: flex-start;
+  }
+
+  .philosophy__num {
+    font-family: var(--font-heading);
+    font-size: var(--fs-h3);
+    color: var(--color-green-light);
+    flex-shrink: 0;
+    opacity: 0.35;
+    line-height: 0.8;
+    min-width: 1.2em;
+  }
+
+  .philosophy__text {
+    color: var(--color-cream);
+    opacity: 0.8;
+    line-height: 1.6;
+    padding-top: 0.3em;
+  }
+
+  .philosophy__divider {
+    margin-top: 4em;
+    opacity: 0.5;
+  }
+
+  @media (max-width: 768px) {
+    .philosophy__num {
+      font-size: 2rem;
+    }
+
+    .philosophy__list {
+      gap: 1.5em;
+    }
+
+    .philosophy__item {
+      gap: 1em;
+    }
+  }
+</style>

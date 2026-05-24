@@ -1,0 +1,397 @@
+<canvas id="canvas" aria-hidden="true"></canvas>
+
+<script>
+  import * as THREE from "three";
+
+  const canvas = document.getElementById("canvas") as HTMLCanvasElement;
+  if (!canvas) throw new Error("Canvas not found");
+
+  // ---- Scene setup ----
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000);
+
+  const scene = new THREE.Scene();
+
+  // Fog — changes with scroll
+  const fogColor = new THREE.Color(0xaaccdd);
+  scene.fog = new THREE.Fog(fogColor, 15, 60);
+
+  // Sky gradient background
+  const bgCanvas = document.createElement("canvas");
+  bgCanvas.width = 2;
+  bgCanvas.height = 512;
+  const bgCtx = bgCanvas.getContext("2d")!;
+  const skyGrad = bgCtx.createLinearGradient(0, 0, 0, 512);
+  skyGrad.addColorStop(0, "#7eb8da");
+  skyGrad.addColorStop(0.3, "#b8d4e8");
+  skyGrad.addColorStop(0.5, "#dce8d0");
+  skyGrad.addColorStop(0.65, "#8a9e6b");
+  skyGrad.addColorStop(0.8, "#4a6035");
+  skyGrad.addColorStop(1, "#1a2e1f");
+  bgCtx.fillStyle = skyGrad;
+  bgCtx.fillRect(0, 0, 2, 512);
+  const bgTexture = new THREE.CanvasTexture(bgCanvas);
+  scene.background = bgTexture;
+
+  // Camera
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
+  camera.position.set(0, 3, 9);
+  camera.lookAt(0, -0.5, -2);
+
+  // ---- Noise function (more detailed) ----
+  function noise(x: number, y: number): number {
+    let v = 0;
+    v += Math.sin(x * 1.8 + y * 1.3) * 0.6;
+    v += Math.sin(x * 3.7 - y * 2.1) * 0.4;
+    v += Math.sin(x * 0.5 + y * 0.7) * 0.8;
+    v += Math.sin(x * 2.3 - y * 3.5) * 0.3;
+    v += Math.sin(x * 6.1 + y * 5.9) * 0.15;
+    v += Math.sin(x * 4.2 + y * 1.8) * 0.25;
+    v += Math.sin(x * 1.1 - y * 4.3) * 0.35;
+    return v / 2.85;
+  }
+
+  function ridgeNoise(x: number, y: number): number {
+    return Math.abs(noise(x, y)) * 2 - 0.5;
+  }
+
+  // ---- Background mountains (darker, further back) ----
+  const bgTerrainW = 100;
+  const bgTerrainH = 70;
+  const bgGeom = new THREE.PlaneGeometry(bgTerrainW, bgTerrainH, 180, 130);
+  bgGeom.rotateX(-Math.PI / 2 + 0.1);
+  const bgPositions = bgGeom.attributes.position;
+  for (let i = 0; i < bgPositions.count; i++) {
+    const x = bgPositions.getX(i);
+    const z = bgPositions.getY(i);
+    const h = noise(x * 0.3, z * 0.3);
+    const peak = THREE.MathUtils.smoothstep(z, -18, 12);
+    bgPositions.setZ(i, h * 7 * (0.3 + peak * 0.7) - 2);
+  }
+  bgGeom.computeVertexNormals();
+  const bgTerrain = new THREE.Mesh(bgGeom, new THREE.MeshStandardMaterial({
+    color: 0x2a3d38,
+    roughness: 0.9,
+    metalness: 0.02,
+    flatShading: true,
+  }));
+  bgTerrain.position.set(0, -3, -20);
+  scene.add(bgTerrain);
+
+  // ---- Foreground terrain ----
+  const terrainW = 70;
+  const terrainH = 55;
+  const segW = 200;
+  const segH = 150;
+  const geom = new THREE.PlaneGeometry(terrainW, terrainH, segW, segH);
+  geom.rotateX(-Math.PI / 2 + 0.15);
+
+  const positions = geom.attributes.position;
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const z = positions.getY(i);
+    const h = noise(x * 0.4, z * 0.4);
+    const ridge = ridgeNoise(x * 0.25, z * 0.25);
+    const peakFactor = THREE.MathUtils.smoothstep(z, -12, 8);
+    const height = (h * 4.5 + ridge * 1.5) * (0.3 + peakFactor * 0.7);
+    positions.setZ(i, height - 1.5);
+  }
+  geom.computeVertexNormals();
+
+  // Vertex colors for terrain — darker valleys, lighter peaks
+  const colors = new Float32Array(positions.count * 3);
+  const darkGreen = new THREE.Color(0x1e3a16);
+  const midGreen = new THREE.Color(0x3d6b2e);
+  const lightGreen = new THREE.Color(0x5a8f3a);
+  for (let i = 0; i < positions.count; i++) {
+    const z = positions.getZ(i);
+    const t = THREE.MathUtils.smoothstep(z, -2, 4);
+    const c = darkGreen.clone().lerp(midGreen, t).lerp(lightGreen, t * 0.5);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+
+  const terrainMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.75,
+    metalness: 0.05,
+    flatShading: true,
+  });
+  const terrain = new THREE.Mesh(geom, terrainMat);
+  terrain.position.set(0, -2.5, -10);
+  scene.add(terrain);
+
+  // ---- Wireframe overlay on terrain ----
+  const wireframeGeom = new THREE.PlaneGeometry(terrainW, terrainH, segW / 3, segH / 3);
+  wireframeGeom.rotateX(-Math.PI / 2 + 0.15);
+  const wfPositions = wireframeGeom.attributes.position;
+  for (let i = 0; i < wfPositions.count; i++) {
+    const x = wfPositions.getX(i);
+    const z = wfPositions.getY(i);
+    const h = noise(x * 0.4, z * 0.4);
+    const ridge = ridgeNoise(x * 0.25, z * 0.25);
+    const peakFactor = THREE.MathUtils.smoothstep(z, -12, 8);
+    const height = (h * 4.5 + ridge * 1.5) * (0.3 + peakFactor * 0.7);
+    wfPositions.setZ(i, height - 1.5 + 0.03);
+  }
+  const wireframeMesh = new THREE.Mesh(
+    wireframeGeom,
+    new THREE.MeshBasicMaterial({ color: 0xe0ffab, wireframe: true, transparent: true, opacity: 0.06 })
+  );
+  wireframeMesh.position.copy(terrain.position);
+  scene.add(wireframeMesh);
+
+  // ---- Ground grid (subtle flat grid extending below terrain) ----
+  const gridGeom = new THREE.PlaneGeometry(terrainW * 1.5, terrainH * 1.2, 60, 50);
+  gridGeom.rotateX(-Math.PI / 2);
+  const gridMesh = new THREE.Mesh(gridGeom, new THREE.MeshBasicMaterial({
+    color: 0x446644,
+    wireframe: true,
+    transparent: true,
+    opacity: 0.04,
+  }));
+  gridMesh.position.set(0, -3.2, -10);
+  scene.add(gridMesh);
+
+  // ---- Floating geometric shapes ----
+  const shapesGroup = new THREE.Group();
+  const octaGeom = new THREE.OctahedronGeometry(0.3, 0);
+  const icosaGeom = new THREE.IcosahedronGeometry(0.25, 0);
+  const tetraGeom = new THREE.TetrahedronGeometry(0.22, 0);
+
+  const geoms = [octaGeom, icosaGeom, tetraGeom];
+
+  for (let i = 0; i < 50; i++) {
+    const g = geoms[Math.floor(Math.random() * 3)];
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color().setHSL(0.2 + Math.random() * 0.15, 0.6, 0.5 + Math.random() * 0.4),
+      wireframe: true,
+      transparent: true,
+      opacity: 0.1 + Math.random() * 0.3,
+    });
+    const shape = new THREE.Mesh(g, mat);
+    shape.position.set(
+      (Math.random() - 0.5) * 25,
+      Math.random() * 8 - 2,
+      -3 - Math.random() * 15
+    );
+    shape.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+    const s = 0.4 + Math.random() * 2.5;
+    shape.scale.setScalar(s);
+    shape.userData = {
+      rotSpeed: {
+        x: (Math.random() - 0.5) * 0.4,
+        y: (Math.random() - 0.5) * 0.4,
+        z: (Math.random() - 0.5) * 0.2,
+      },
+      floatSpeed: Math.random() * 0.6 + 0.15,
+      floatAmp: Math.random() * 0.8 + 0.15,
+      baseY: shape.position.y,
+      driftX: (Math.random() - 0.5) * 0.3,
+      driftZ: (Math.random() - 0.5) * 0.2,
+    };
+    shapesGroup.add(shape);
+  }
+  scene.add(shapesGroup);
+
+  // ---- Floating particles (small glowing dots) ----
+  const particleCount = 600;
+  const particleGeom = new THREE.BufferGeometry();
+  const particlePositions = new Float32Array(particleCount * 3);
+  const particleSizes = new Float32Array(particleCount);
+  for (let i = 0; i < particleCount; i++) {
+    particlePositions[i * 3] = (Math.random() - 0.5) * 35;
+    particlePositions[i * 3 + 1] = Math.random() * 10 - 3;
+    particlePositions[i * 3 + 2] = -Math.random() * 20;
+    particleSizes[i] = Math.random() * 3 + 0.5;
+  }
+  particleGeom.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+  particleGeom.setAttribute("size", new THREE.BufferAttribute(particleSizes, 1));
+
+  const particleMat = new THREE.PointsMaterial({
+    color: 0xd4eebb,
+    size: 0.04,
+    transparent: true,
+    opacity: 0.5,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const particles = new THREE.Points(particleGeom, particleMat);
+  particles.position.set(0, 0, -2);
+  scene.add(particles);
+
+  // ---- Vertical light beams (subtle diamond-shaped lines) ----
+  const beamsGroup = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const beamGeom = new THREE.CylinderGeometry(0.02, 0.02, 4 + Math.random() * 6, 4);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xe0ffab,
+      transparent: true,
+      opacity: 0.03 + Math.random() * 0.04,
+      depthWrite: false,
+    });
+    const beam = new THREE.Mesh(beamGeom, beamMat);
+    beam.position.set(
+      (Math.random() - 0.5) * 18,
+      Math.random() * 3,
+      -4 - Math.random() * 8
+    );
+    beam.userData = {
+      floatSpeed: Math.random() * 0.3 + 0.1,
+      floatAmp: Math.random() * 0.3 + 0.1,
+      baseY: beam.position.y,
+    };
+    beamsGroup.add(beam);
+  }
+  scene.add(beamsGroup);
+
+  // ---- Lighting ----
+  const ambient = new THREE.AmbientLight(0xaaccff, 1.0);
+  scene.add(ambient);
+
+  const sun = new THREE.DirectionalLight(0xffeedd, 3.0);
+  sun.position.set(12, 15, 5);
+  scene.add(sun);
+
+  const fill = new THREE.DirectionalLight(0x8899bb, 0.7);
+  fill.position.set(-5, 3, -2);
+  scene.add(fill);
+
+  const rim = new THREE.DirectionalLight(0xaaccee, 1.0);
+  rim.position.set(0, 1, -8);
+  scene.add(rim);
+
+  // ---- State ----
+  let scroll = 0;
+  let targetScroll = 0;
+  let mouseX = 0;
+  let mouseY = 0;
+  let targetMouseX = 0;
+  let targetMouseY = 0;
+  let time = 0;
+
+  function onResize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(h, 1);
+    camera.updateProjectionMatrix();
+  }
+
+  function onScroll() {
+    const docH = document.documentElement.scrollHeight - window.innerHeight;
+    targetScroll = docH > 0 ? window.scrollY / docH : 0;
+  }
+
+  function onMouseMove(e: MouseEvent) {
+    targetMouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    targetMouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+  }
+
+  window.addEventListener("resize", onResize);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("mousemove", onMouseMove);
+  onResize();
+  onScroll();
+
+  function animate(ts: number) {
+    requestAnimationFrame(animate);
+    time = ts * 0.001;
+
+    // Smooth lerp
+    scroll += (targetScroll - scroll) * 0.04;
+    mouseX += (targetMouseX - mouseX) * 0.025;
+    mouseY += (targetMouseY - mouseY) * 0.025;
+
+    // Camera — more dramatic movement
+    const camX = mouseX * 2.0 + Math.sin(time * 0.15) * 0.3;
+    const camY = 3 + mouseY * 0.8 - scroll * 5;
+    const camZ = 9 - scroll * 4 + Math.cos(time * 0.1) * 0.3;
+    camera.position.x += (camX - camera.position.x) * 0.03;
+    camera.position.y += (camY - camera.position.y) * 0.03;
+    camera.position.z += (camZ - camera.position.z) * 0.03;
+    camera.lookAt(mouseX * 0.6, -0.8 - scroll * 2.5, -6);
+
+    // Animate shapes
+    shapesGroup.children.forEach((s) => {
+      s.rotation.x += s.userData.rotSpeed.x * 0.015;
+      s.rotation.y += s.userData.rotSpeed.y * 0.015;
+      s.rotation.z += s.userData.rotSpeed.z * 0.015;
+      s.position.y = s.userData.baseY + Math.sin(time * s.userData.floatSpeed) * s.userData.floatAmp;
+      s.position.x += Math.sin(time * 0.3 + s.userData.baseY) * s.userData.driftX * 0.01;
+      s.position.z += Math.cos(time * 0.3 + s.userData.baseY) * s.userData.driftZ * 0.01;
+      // Pulse opacity
+      const pulse = 0.5 + Math.sin(time * 0.8 + s.userData.baseY) * 0.5;
+      (s.material as THREE.MeshBasicMaterial).opacity = s.userData.baseOpacity || 0.15 * (0.5 + pulse * 0.5);
+    });
+
+    // Store base opacity if not set
+    shapesGroup.children.forEach((s) => {
+      if (s.userData.baseOpacity === undefined) {
+        s.userData.baseOpacity = (s.material as THREE.MeshBasicMaterial).opacity;
+      }
+    });
+
+    // Animate beams
+    beamsGroup.children.forEach((b) => {
+      b.position.y = b.userData.baseY + Math.sin(time * b.userData.floatSpeed) * b.userData.floatAmp;
+    });
+
+    // Rotate particles slowly
+    particles.rotation.y += 0.0003;
+    particles.rotation.x += 0.0001;
+    // Particle opacity varies with scroll
+    particleMat.opacity = 0.3 + scroll * 0.3;
+
+    // Rotate grid slowly
+    gridMesh.rotation.z += 0.0002;
+
+    // Sky + fog shift with scroll
+    const skyMix = scroll;
+    const skyR = 0.55 + skyMix * 0.25;
+    const skyG = 0.75 + skyMix * 0.15;
+    const skyB = 0.72 - skyMix * 0.4;
+    scene.background = new THREE.Color(skyR, skyG, skyB);
+
+    // Fog shifts from blue mist → warm horizon → green depths
+    const fogR = 0.5 + skyMix * 0.3;
+    const fogG = 0.7 + skyMix * 0.1;
+    const fogB = 0.75 - skyMix * 0.45;
+    (scene.fog as THREE.Fog).color.setRGB(fogR, fogG, fogB);
+    (scene.fog as THREE.Fog).near = 15 - scroll * 10;
+    (scene.fog as THREE.Fog).far = 60 - scroll * 25;
+
+    // Wireframe opacity follows scroll
+    (wireframeMesh.material as THREE.MeshBasicMaterial).opacity = 0.04 + scroll * 0.06;
+
+    // Terrain subtle color shift
+    terrainMat.emissive = new THREE.Color(0x112200).multiplyScalar(scroll * 0.3);
+    terrainMat.emissiveIntensity = scroll * 0.15;
+
+    renderer.render(scene, camera);
+  }
+
+  requestAnimationFrame(animate);
+
+  // ---- Section-based ambient shifts (optional: read section in view) ----
+  // This adds subtle variation as different sections scroll into view
+  const sectionObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const idx = Array.from(entry.target.parentElement?.children || []).indexOf(entry.target);
+          // Vary ambient intensity by section index
+          const t = idx / 6; // 7 sections
+          ambient.intensity = 1.0 + t * 0.4;
+          ambient.color.setRGB(0.6 + t * 0.15, 0.7 + t * 0.1, 0.75 - t * 0.2);
+        }
+      });
+    },
+    { threshold: 0.3 }
+  );
+
+  document.querySelectorAll(".section").forEach((el) => sectionObserver.observe(el));
+</script>

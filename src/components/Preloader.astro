@@ -1,0 +1,60 @@
+<div class="preloader" id="preloader">
+  <div class="preloader__logo" id="preloader-logo" style="opacity: 0;">
+    <svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect opacity="0.4" x="37" width="140" height="1" transform="rotate(45 37 0)" fill="url(#pl3)" />
+      <rect opacity="0.4" x="32" y="5" width="140" height="1" transform="rotate(45 32 5)" fill="url(#pl3)" />
+      <rect opacity="0.4" x="28" y="9" width="140" height="1" transform="rotate(45 28 9)" fill="url(#pl3)" />
+      <rect opacity="0.4" x="6" y="30" width="140" height="1" transform="rotate(45 6 30)" fill="url(#pl3)" />
+      <rect opacity="0.4" x="24" y="13" width="140" height="1" transform="rotate(45 24 13)" fill="url(#pl3)" />
+      <rect opacity="0.4" x="2" y="35" width="140" height="1" transform="rotate(45 2 35)" fill="url(#pl3)" />
+      <path d="M95 67c-.09 0-.18-.03-.25-.1L89 63l-1.5-1.5h-.01l-16-16c-.22-.21-.06-.59.25-.59h8.7c.09 0 .17.03.25.09l21.3 21.3.01-.01 1.7 1.7c.22.21.07.59-.25.59H95Z" fill="#fbfff4"/>
+      <path d="M102.3 74.5h-.01l-5.6 5.6-15.6 15.6c-.06.06-.15.1-.24.1h-8.7c-.3 0-.46-.37-.24-.59l22.9-22.9c.07-.06.15-.1.25-.1h8.69c.3 0 .46.37.24.59l-1.69 1.7Z" fill="#fbfff4"/>
+      <path d="M47.3 67c.09 0 .18-.03.25-.1L60 54.3c.14-.13.14-.36 0-.5L54 47.9c-.14-.13-.36-.13-.49-.01L32 69.5h-.01l-1.7 1.7c-.22.22-.07.61.25.61h8.76Z" fill="#fbfff4"/>
+      <path d="M40 74.5v.01l21.3 21.3c.14.14.36.14.5 0l4.3-4.3c.14-.14.14-.35 0-.5L54.4 79.6 47.3 72.6c-.06-.06-.15-.1-.24-.1h-5V74.5h-3.8c-.3 0-.46.37-.24.59l1.7 1.71Z" fill="#fbfff4"/>
+      <path d="M72.7 67.1c-.09 0-.18-.04-.24-.1L54.3 53.7c-.22-.22-.06-.59.25-.59h8.7c.09 0 .18.04.24.1l17 17 .01-.01 1.7 1.7c.22.22.07.6-.25.6H72.7Z" fill="#fbfff4"/>
+      <path d="M80 74.5v.01l-8.1 8.1-1.5 1.5-7.2 7.2c-.06.06-.15.1-.25.1h-8.7c-.3 0-.46-.36-.24-.59L69.3 76l3.3-3.3c.06-.07.15-.1.25-.1h5l-3.85.03h3.85c.31 0 .47.37.24.59l-1.7 1.71Z" fill="#fbfff4"/>
+      <defs>
+        <linearGradient id="pl3" x1="0" y1=".5" x2="140" y2=".5">
+          <stop stop-color="#fbfff4" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#fbfff4"/>
+          <stop offset="1" stop-color="#fbfff4" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+    </svg>
+  </div>
+  <div class="preloader__counter" id="preloader-counter">0</div>
+</div>
+
+<script>
+  const preloader = document.getElementById("preloader")!;
+  const counter = document.getElementById("preloader-counter")!;
+  const logo = document.getElementById("preloader-logo")!;
+  let progress = 0;
+
+  // Fade in logo
+  requestAnimationFrame(() => {
+    logo.style.transition = "opacity 0.6s ease-out";
+    logo.style.opacity = "1";
+  });
+
+  function updateCounter() {
+    progress += (100 - progress) * 0.06;
+    counter.textContent = String(Math.round(progress));
+    if (progress < 99.5) {
+      requestAnimationFrame(updateCounter);
+    } else {
+      counter.textContent = "100";
+      setTimeout(() => {
+        preloader.classList.add("preloader--hidden");
+      }, 300);
+      setTimeout(() => {
+        preloader.remove();
+        document.dispatchEvent(new CustomEvent("preloader-done"));
+      }, 1100);
+    }
+  }
+
+  setTimeout(() => {
+    requestAnimationFrame(updateCounter);
+  }, 400);
+</script>

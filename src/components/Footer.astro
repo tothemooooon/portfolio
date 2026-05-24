@@ -1,0 +1,90 @@
+---
+import Section from "./Section.astro";
+import type { SocialLink } from "../data/social";
+
+interface Props {
+  kicker: string;
+  title: string[];
+  links: SocialLink[];
+}
+
+const { kicker, title, links } = Astro.props;
+---
+
+<Section id="home-contact" className="footer">
+  <div class="footer__inner">
+    <span class="footer__kicker sub2">{kicker}</span>
+    <h3 class="footer__title">
+      {title.map((line) => (
+        <span class="footer__line">
+          {line.split(" ").map((w, i) => (
+            <span class="text-split">
+              <span class="text-split__word" style={`transition-delay: ${i * 80}ms`}>{w}<span class="text-split__word--space">&nbsp;</span></span>
+            </span>
+          ))}
+        </span>
+      ))}
+    </h3>
+    <div class="footer__links">
+      {links.map((link) => (
+        <a href={link.url} class="footer__link btn2" target="_blank" rel="noopener noreferrer">
+          {link.label}
+        </a>
+      ))}
+    </div>
+  </div>
+</Section>
+
+<style>
+  .footer {
+    align-items: center;
+    text-align: center;
+  }
+
+  .footer__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75em;
+  }
+
+  .footer__title {
+    font-size: var(--fs-h3);
+    line-height: 1.2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .footer__line {
+    display: block;
+  }
+
+  .footer__links {
+    display: flex;
+    gap: 2em;
+    margin-top: 1.5em;
+    padding: 0.8em 1.5em;
+    border-radius: 2em;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .footer__links::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 2em;
+    background: var(--color-green-light);
+  }
+
+  .footer__link {
+    position: relative;
+    color: var(--color-green-dark);
+    transition: transform .18s;
+  }
+
+  .footer__link:hover {
+    transform: scale(1.03);
+  }
+</style>

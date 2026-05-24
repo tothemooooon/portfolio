@@ -1,0 +1,19 @@
+---
+interface Props {
+  text: string;
+  as?: "h1" | "h2" | "h3" | "p" | "span";
+  className?: string;
+}
+
+const { text, as: Tag = "p", className = "" } = Astro.props;
+const words = text.split(" ");
+---
+
+<Tag class={`text-split ${className}`}>
+  {words.map((word, i) => (
+    <span class="text-split__word" style={`transition-delay: ${i * 60}ms`}>
+      {word}
+      <span class="text-split__word--space">&nbsp;</span>
+    </span>
+  ))}
+</Tag>

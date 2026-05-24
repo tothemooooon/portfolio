@@ -1,0 +1,112 @@
+---
+import BaseLayout from "../components/BaseLayout.astro";
+import Preloader from "../components/Preloader.astro";
+import WebGLBackground from "../components/WebGLBackground.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import ScrollIndicator from "../components/ScrollIndicator.astro";
+import SideNav from "../components/SideNav.astro";
+import Hero from "../components/Hero.astro";
+import About from "../components/About.astro";
+import Strengths from "../components/Strengths.astro";
+import Projects from "../components/Projects.astro";
+import Footer from "../components/Footer.astro";
+import site from "../data/site";
+import projects from "../data/projects";
+import socialLinks from "../data/social";
+
+const strengths = [
+  {
+    title: "From Vague to Testable",
+    description: "Translate ambiguous research questions into concrete hypotheses, evaluation criteria, and iterative workflows — not just run scripts.",
+  },
+  {
+    title: "AI-Amplified, Not AI-Replaced",
+    description: "Use LLM tools to increase research throughput and coding efficiency while maintaining verification discipline through source comparison, code execution, and manual error analysis.",
+  },
+  {
+    title: "Quantitative + Technology",
+    description: "Bridge rigorous statistical thinking with modern software tooling. Comfortable at the intersection of alpha research, ML experimentation, and engineering.",
+  },
+];
+---
+
+<BaseLayout title={site.name} description={site.description}>
+  <Preloader />
+  <WebGLBackground />
+
+  <SiteHeader logo={site.initials} ctaText="Contact" ctaHref="#home-contact" />
+  <SideNav />
+  <ScrollIndicator />
+
+  <div id="pages-container">
+    <Hero kicker={site.kicker} name={site.name} tagline={site.tagline} />
+    <About
+      kicker="About"
+      title="What I Do"
+      bio={site.bio}
+      education={site.education}
+      focusAreas={site.focusAreas}
+    />
+    <Strengths kicker="Strengths" title="What Sets Me Apart" strengths={strengths} />
+    <Projects id="home-projects-1" kicker="Portfolio" title="Research & AI" projects={projects.slice(0, 2)} />
+    <Projects id="home-projects-2" kicker="Portfolio" title="Data & Pipelines" projects={projects.slice(2, 4)} />
+    <Footer kicker="Get in Touch" title={["Let's Build", "Something Great"]} links={socialLinks} />
+  </div>
+</BaseLayout>
+
+<script>
+  document.addEventListener("preloader-done", () => {
+    const header = document.getElementById("site-header");
+    if (header) header.classList.add("is-visible");
+  });
+
+  // IntersectionObserver for text animations
+  const sectionObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+        }
+      });
+    },
+    { threshold: 0.15 }
+  );
+
+  document.querySelectorAll(".section").forEach((el) => sectionObserver.observe(el));
+
+  // Side nav active state
+  const navLinks = document.querySelectorAll(".side-nav__link");
+  const scrollBar = document.getElementById("scroll-indicator__bar");
+
+  function updateNavAndScroll() {
+    const viewH = window.innerHeight;
+    const docH = document.documentElement.scrollHeight;
+    const scrollY = window.scrollY;
+
+    // Vertical scroll indicator bar height
+    if (scrollBar && docH > viewH) {
+      const progress = scrollY / (docH - viewH);
+      const barHeight = Math.max(40, progress * (viewH - 20));
+      scrollBar.style.height = `${barHeight}px`;
+    }
+
+    // Active nav link
+    let activeIndex = 0;
+    const sections = document.querySelectorAll(".section");
+    sections.forEach((section, i) => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top < viewH * 0.5) {
+        activeIndex = i;
+      }
+    });
+
+    navLinks.forEach((link) => {
+      const idx = Number((link as HTMLElement).dataset.index);
+      link.classList.toggle("is-active", idx === activeIndex);
+    });
+  }
+
+  window.addEventListener("scroll", updateNavAndScroll, { passive: true });
+  // Run once on load
+  updateNavAndScroll();
+</script>

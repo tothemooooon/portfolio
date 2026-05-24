@@ -1,0 +1,106 @@
+---
+import Section from "./Section.astro";
+import type { SkillCategory } from "../data/skills";
+
+interface Props {
+  kicker: string;
+  title: string;
+  skills: SkillCategory[];
+}
+
+const { kicker, title, skills } = Astro.props;
+---
+
+<Section id="home-skills" className="skills">
+  <div class="skills__kicker kicker">{kicker}</div>
+  <div class="skills__header">
+    <span class="skills__subtitle sub2">What I use</span>
+    <h2 class="skills__title">
+      {title.split(" ").map((w, i) => (
+        <span class="text-split">
+          <span class="text-split__word" style={`transition-delay: ${i * 80}ms`}>{w}<span class="text-split__word--space">&nbsp;</span></span>
+        </span>
+      ))}
+    </h2>
+  </div>
+  <div class="skills__grid">
+    {skills.map((cat) => (
+      <div class="skills__cat">
+        <h3 class="skills__cat-name sub1">{cat.category}</h3>
+        <ul class="skills__items">
+          {cat.items.map((item) => (
+            <li class="skills__item body2">{item}</li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</Section>
+
+<style>
+  .skills {
+    align-items: center;
+    text-align: center;
+    gap: 2em;
+  }
+
+  .skills__header {
+    margin-top: 1em;
+  }
+
+  .skills__subtitle {
+    display: block;
+    margin-bottom: 0.5em;
+    color: var(--color-cream);
+  }
+
+  .skills__title {
+    font-size: var(--fs-h2);
+    line-height: 0.8;
+    margin-top: 0.25em;
+  }
+
+  .skills__grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(2.5rem, 5vw, 5rem);
+    row-gap: 2.5em;
+    margin-top: 3em;
+    text-align: left;
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .skills__cat {
+    break-inside: avoid;
+  }
+
+  .skills__cat-name {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: var(--fs-sub1);
+    margin-bottom: 1em;
+    color: var(--color-green-light);
+  }
+
+  .skills__items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+  }
+
+  .skills__item {
+    color: var(--color-cream);
+    opacity: 0.8;
+    font-size: var(--fs-body2);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 900px) {
+    .skills__grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      max-width: 500px;
+    }
+  }
+</style>

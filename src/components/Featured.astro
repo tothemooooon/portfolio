@@ -1,0 +1,101 @@
+---
+import Section from "./Section.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  tags: string[];
+  github?: string;
+  liveUrl?: string;
+}
+
+const { title, description, tags, github, liveUrl } = Astro.props;
+---
+
+<Section id="home-featured" className="featured">
+  <div class="featured__content">
+    <div class="featured__title-wrap">
+      <h2 class="featured__title">
+        {title.split(" ").map((w, i) => (
+          <span class="text-split">
+            <span class="text-split__word" style={`transition-delay: ${i * 80}ms`}>{w}<span class="text-split__word--space">&nbsp;</span></span>
+          </span>
+        ))}
+      </h2>
+    </div>
+    <p class="featured__desc body1">{description}</p>
+    <div class="featured__tags">
+      {tags.map((tag) => (
+        <span class="featured__tag body2">{tag}</span>
+      ))}
+    </div>
+    <div class="featured__actions">
+      {github && (
+        <a href={github} class="button" target="_blank" rel="noopener noreferrer">
+          <span>GitHub</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M6 1L11 6L6 11M1 6H11" stroke="currentColor" fill="none" stroke-width="1.5" />
+          </svg>
+        </a>
+      )}
+      {liveUrl && (
+        <a href={liveUrl} class="button" target="_blank" rel="noopener noreferrer" style="background: none;">
+          <span>Live Demo</span>
+          <svg viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M6 1L11 6L6 11M1 6H11" stroke="currentColor" fill="none" stroke-width="1.5" />
+          </svg>
+        </a>
+      )}
+    </div>
+  </div>
+</Section>
+
+<style>
+  .featured {
+    align-items: center;
+  }
+
+  .featured__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 1em;
+  }
+
+  .featured__title-wrap {
+    perspective: 600px;
+    transform-style: preserve-3d;
+  }
+
+  .featured__title {
+    font-size: var(--fs-h2);
+    line-height: 1;
+  }
+
+  .featured__desc {
+    max-width: 34em;
+    color: var(--color-cream);
+    opacity: 0.85;
+    line-height: 1.7;
+  }
+
+  .featured__tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5em;
+  }
+
+  .featured__tag {
+    color: var(--color-cream);
+    opacity: 0.5;
+  }
+
+  .featured__actions {
+    display: flex;
+    gap: 1em;
+    margin-top: 1em;
+  }
+</style>

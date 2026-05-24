@@ -1,0 +1,155 @@
+---
+import Section from "./Section.astro";
+import type { Project } from "../data/projects";
+
+interface Props {
+  id: string;
+  kicker: string;
+  title: string;
+  projects: Project[];
+}
+
+const { id, kicker, title, projects } = Astro.props;
+---
+
+<Section id={id} className="projects">
+  <div class="projects__kicker kicker">{kicker}</div>
+  <h2 class="projects__title">
+    {title.split(" ").map((w, i) => (
+      <span class="text-split">
+        <span class="text-split__word" style={`transition-delay: ${i * 80}ms`}>{w}<span class="text-split__word--space">&nbsp;</span></span>
+      </span>
+    ))}
+  </h2>
+  <div class="projects__grid">
+    {projects.map((project) => (
+      <article class="project-card">
+        <div class="project-card__head">
+          <span class="project-card__num"></span>
+          <h3 class="project-card__title sub1">{project.title}</h3>
+        </div>
+        <p class="project-card__desc body2">{project.description}</p>
+        <ul class="project-card__details">
+          {project.details.map((d) => (
+            <li class="project-card__detail body2">{d}</li>
+          ))}
+        </ul>
+        <div class="project-card__tags">
+          {project.tags.map((tag) => (
+            <span class="project-card__tag">{tag}</span>
+          ))}
+        </div>
+      </article>
+    ))}
+  </div>
+</Section>
+
+<style>
+  .projects {
+    align-items: center;
+    text-align: center;
+  }
+
+  .projects__title {
+    font-size: var(--fs-h2);
+    line-height: 0.85;
+    margin-top: 0.3em;
+  }
+
+  .projects__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25em;
+    margin-top: 2.5em;
+    width: 100%;
+    max-width: 1000px;
+  }
+
+  .project-card {
+    position: relative;
+    text-align: left;
+    padding: 2em 2em 2em 2.5em;
+    border-left: 1px solid rgba(224, 255, 171, 0.15);
+    transition: border-color .4s, background .4s;
+  }
+
+  .project-card:hover {
+    border-left-color: rgba(224, 255, 171, 0.45);
+    background: rgba(255, 255, 255, 0.015);
+  }
+
+  .project-card__head {
+    display: flex;
+    align-items: baseline;
+    gap: 0;
+    margin-bottom: 0.75em;
+  }
+
+  .project-card__title {
+    color: var(--color-cream);
+    font-family: var(--font-heading);
+    font-weight: 400;
+    opacity: 0.95;
+  }
+
+  .project-card__desc {
+    color: var(--color-cream);
+    opacity: 0.82;
+    line-height: 1.65;
+    margin-bottom: 1em;
+  }
+
+  .project-card__details {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    margin-bottom: 1.25em;
+  }
+
+  .project-card__detail {
+    color: var(--color-cream);
+    opacity: 0.72;
+    line-height: 1.55;
+    font-size: var(--fs-body2);
+    padding-left: 0.9em;
+    position: relative;
+  }
+
+  .project-card__detail::before {
+    content: "—";
+    position: absolute;
+    left: 0;
+    color: var(--color-green-light);
+    opacity: 0.35;
+  }
+
+  .project-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45em;
+  }
+
+  .project-card__tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--color-green-light);
+    opacity: 0.7;
+    padding: 0.3em 0.75em;
+    border-radius: 4px;
+    border: 1px solid rgba(224, 255, 171, 0.15);
+    background: rgba(224, 255, 171, 0.04);
+  }
+
+  @media (max-width: 768px) {
+    .projects__grid {
+      grid-template-columns: 1fr;
+      max-width: 480px;
+    }
+
+    .project-card {
+      padding: 1.5em 1.5em 1.5em 2em;
+    }
+  }
+</style>

@@ -1,0 +1,34 @@
+---
+interface Props {
+  size?: number;
+  className?: string;
+}
+
+const { size = 48, className = "" } = Astro.props;
+---
+
+<svg
+  class={`diamond-icon ${className}`}
+  width={size}
+  height={size}
+  viewBox="0 0 48 48"
+  fill="none"
+  aria-hidden="true"
+>
+  <rect
+    x="4"
+    y="4"
+    width="40"
+    height="40"
+    rx="2"
+    transform="rotate(45 24 24)"
+    stroke="url(#diamond-grad)"
+    stroke-width="1"
+  />
+  <defs>
+    <linearGradient id="diamond-grad" x1="0" y1="0" x2="48" y2="48">
+      <stop offset="0%" stop-color="currentColor" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="currentColor" stop-opacity="0.15" />
+    </linearGradient>
+  </defs>
+</svg>

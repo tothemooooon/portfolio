@@ -1,0 +1,21 @@
+---
+interface Props {
+  href: string;
+  variant?: "primary" | "transparent";
+  external?: boolean;
+}
+
+const { href, variant = "primary", external = false } = Astro.props;
+const attrs = external ? { target: "_blank", rel: "noopener noreferrer" } : {};
+---
+
+<a
+  href={href}
+  class={`button ${variant === "transparent" ? "is-transparent" : ""}`}
+  {...attrs}
+>
+  <slot />
+  <svg class="button__arrow" viewBox="0 0 12 12" aria-hidden="true">
+    <path d="M6 1 L11 6 L6 11 M1 6 L11 6" stroke="currentColor" fill="none" stroke-width="1.5" />
+  </svg>
+</a>

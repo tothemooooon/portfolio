@@ -1,0 +1,22 @@
+---
+import Button from "./Button.astro";
+
+interface Props {
+  logo: string;
+  ctaText?: string;
+  ctaHref?: string;
+}
+
+const { logo, ctaText = "GitHub", ctaHref = "#" } = Astro.props;
+---
+
+<header class="site-header" id="site-header">
+  <div class="site-header__inner">
+    <a href="/" class="site-header__logo" aria-label="Home">{logo}</a>
+    <nav class="site-header__nav">
+      <Button href={ctaHref} variant="transparent" external>
+        {ctaText}
+      </Button>
+    </nav>
+  </div>
+</header>

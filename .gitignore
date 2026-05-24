@@ -8,3 +8,4 @@ dist/
 video/out/
 video/node_modules/
 *.mp4
+.vercel
